@@ -1,0 +1,16 @@
+services:
+  xr_teleoperate:
+    build: .
+    image: xr_teleoperate:latest
+    network_mode: host
+    environment:
+      - DISPLAY=${DISPLAY}
+      - XR_TELEOP_CERT=/root/.config/xr_teleoperate/cert.pem
+      - XR_TELEOP_KEY=/root/.config/xr_teleoperate/key.pem
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix
+      - ./data:/workspace/xr_teleoperate/teleop/utils/data
+    stdin_open: true
+    tty: true
+    command: ["--sim", "--headles", "--arm=G1_29", "--ee=dex3"]
+
