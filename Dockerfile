@@ -3,8 +3,6 @@ FROM ubuntu:22.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV LANG=C.UTF-8
-ENV tv=/opt/venv
-ENV PATH="${tv}/bin:$PATH"
 
 RUN apt-get update && apt-get install -y \
     git \
@@ -12,10 +10,7 @@ RUN apt-get update && apt-get install -y \
     wget \
     ca-certificates \
     openssl \
-    python3.10 \
-    python3.10-venv \
-    python3.10-dev \
-    python3-pip \
+    ufw \
     libgl1 \
     libgl1-mesa-dri \
     libglib2.0-0 \
@@ -26,13 +21,18 @@ RUN apt-get update && apt-get install -y \
     libboost-all-dev 
     #&& rm -rf /var/lib/apt/lists/*
 
-RUN python3.10 -m venv $tv
+RUN wget -q https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh -O /tmp/miniconda.sh \
+    && bash /tmp/miniconda.sh -b -p /opt/conda \
+    && rm /tmp/miniconda.sh
 
-RUN pip install --upgrade pip \
-    && pip install \
-        numpy==1.26.4 \
-        pin 
-        
+ENV PATH="/opt/conda/bin:$PATH"
+
+RUN conda tos accept --override-channels --channel https://repo.anaconda.com/pkgs/main \
+&& conda tos accept --override-channels --channel https://repo.anaconda.com/pkgs/r
+
+RUN conda create -n tv python=3.10 pinocchio=3.1.0 numpy=1.26.4 -c conda-forge -y
+
+SHELL ["conda", "run", "-n", "tv", "/bin/bash", "-c"]
 
 #xr_teleoperation
 WORKDIR /workspace
@@ -42,19 +42,11 @@ RUN git clone --recurse-submodules --depth 1 \
 
 WORKDIR /workspace/xr_teleoperate
 
-#robotpkg for pinocchio
-#RUN apt install -qqy lsb-release curl
-#RUN mkdir -p /etc/apt/keyrings
-#RUN curl http://robotpkg.openrobots.org/packages/debian/robotpkg.asc | tee /etc/apt/keyrings/robotpkg.asc
-#RUN echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/robotpkg.asc] http://robotpkg.openrobots.org/packages/debian/pub $(lsb_release -cs) robotpkg" \ 
-#| tee /etc/apt/sources.list.d/robotpkg.list
-#RUN apt install -qqy robotpkg-py3*-pinocchio
-
 RUN pip install -e teleop/teleimager --no-deps
-RUN pip install casadi
+#RUN pip install casadi
 RUN pip install -e teleop/televuer
-RUN pip install params_proto==2.13.2
-RUN pip install -U 'vuer[all]'
+#RUN pip install params_proto==2.13.2
+#RUN pip install -U 'vuer[all]'
 RUN pip install -r requirements.txt
 
 
